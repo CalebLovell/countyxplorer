@@ -9,17 +9,17 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as LayerRouteImport } from './routes/$layer'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as LayerRouteImport } from './routes/$layer'
 
-const LayerRoute = LayerRouteImport.update({
-  id: '/$layer',
-  path: '/$layer',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LayerRoute = LayerRouteImport.update({
+  id: '/$layer',
+  path: '/$layer',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -51,18 +51,18 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/$layer': {
-      id: '/$layer'
-      path: '/$layer'
-      fullPath: '/$layer'
-      preLoaderRoute: typeof LayerRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/': {
       id: '/'
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$layer': {
+      id: '/$layer'
+      path: '/$layer'
+      fullPath: '/$layer'
+      preLoaderRoute: typeof LayerRouteImport
       parentRoute: typeof rootRouteImport
     }
   }

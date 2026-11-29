@@ -1,26 +1,20 @@
 {
-	"$schema": "https://biomejs.dev/schemas/2.2.4/schema.json",
+	"$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
 	"vcs": {
-		"enabled": false,
+		"enabled": true,
 		"clientKind": "git",
-		"useIgnoreFile": false
+		"useIgnoreFile": true
 	},
 	"files": {
 		"ignoreUnknown": false,
 		"includes": [
-			"**/src/**/*",
-			"**/.vscode/**/*",
-			"**/index.html",
-			"**/vite.config.js",
+			"**",
 			"!**/src/routeTree.gen.ts",
 			"!**/src/styles.css",
-			"!**/src/generated/*",
-			"!**/test-results",
-			"!**/playwright-report",
-			"!**/coverage",
-			"!**/.output",
-			"!**/src/data/counties.ts",
-			"!**/src/data/usaCountyGeojson.ts"
+			"!**/src/server/raw-counties.server.ts",
+			"!**/src/lib/usa-topology.ts",
+			"!**/scripts",
+			"!**/package-lock.json"
 		]
 	},
 	"formatter": {
@@ -31,7 +25,7 @@
 	"linter": {
 		"enabled": true,
 		"rules": {
-			"recommended": true,
+			"preset": "recommended",
 			"nursery": {
 				"useSortedClasses": "error"
 			}
