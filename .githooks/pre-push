@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -e
+while read -r _ _ remote_ref _; do
+	[ "$remote_ref" = refs/heads/main ] || continue
+	npx biome ci .
+	npx tsc --noEmit
+	npm test --silent
+	npx playwright test
+	exit 0
+done

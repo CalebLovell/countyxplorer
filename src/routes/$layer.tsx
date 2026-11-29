@@ -3,137 +3,73 @@ import {
 	redirect,
 	stripSearchParams,
 } from "@tanstack/react-router";
-import { FeedbackButton } from "~/components/FeedbackButton";
-import { Header } from "~/components/Header";
-import { Key } from "~/components/Key";
-import { LeftBar } from "~/components/LeftBar";
-import { RightBar } from "~/components/RightBar";
-import { USAMap } from "~/components/USAMap";
-import { CountiesProvider } from "~/data/CountiesContext";
-import { fetchData } from "~/data/fetchData";
-import type { LayerKey } from "~/data/functions";
-
-const VALID_LAYERS: Array<"combined" | LayerKey> = [
-	"combined",
-	"population",
-	"age",
-	"temperature",
-	"home_value",
-	"median_rent",
-	"politics",
-];
-
-export const searchDefaults = {
-	feedbackModal: false,
-	population: true,
-	age: true,
-	temperature: true,
-	home_value: true,
-	median_rent: true,
-	politics: true,
-	population_importance: 3,
-	age_importance: 3,
-	temperature_importance: 3,
-	home_value_importance: 3,
-	median_rent_importance: 3,
-	politics_importance: 3,
-	county: null as number | null,
-	population_min: null as number | null,
-	population_max: null as number | null,
-	age_min: null as number | null,
-	age_max: null as number | null,
-	temperature_min: null as number | null,
-	temperature_max: null as number | null,
-	home_value_min: null as number | null,
-	home_value_max: null as number | null,
-	rent_min: null as number | null,
-	rent_max: null as number | null,
-	politics_min: null as number | null,
-	politics_max: null as number | null,
-	population_pref: null as number | null,
-	age_pref: null as number | null,
-	temperature_pref: null as number | null,
-	home_value_pref: null as number | null,
-	rent_pref: null as number | null,
-	politics_pref: null as number | null,
-};
-
-const clampImportance = (v: unknown) =>
-	typeof v === "number" ? Math.min(5, Math.max(1, v)) : 3;
-
-const numOrNull = (v: unknown) => (typeof v === "number" ? v : null);
+import { AppHeader } from "~/components/app-header";
+import { CountyDetailCard } from "~/components/county-detail-card";
+import { FiltersPanel } from "~/components/filters-panel";
+import { LayerNav, layerLabel } from "~/components/layer-nav";
+import { MapCard } from "~/components/map-card";
+import { SiteFooter } from "~/components/site-footer";
+import { TypicalCountyCard } from "~/components/typical-county-card";
+import { APP_NAME } from "~/lib/app-name";
+import { countyDatasetQuery } from "~/lib/county-query";
+import {
+	layerParamsSchema,
+	mapSearchSchema,
+	STRIPPABLE_DEFAULTS,
+} from "~/lib/map-search";
+import { prefetchInBrowser } from "~/lib/query-client";
 
 export const Route = createFileRoute("/$layer")({
 	params: {
-		parse: (params) => ({ layer: params.layer as "combined" | LayerKey }),
-		stringify: (params) => ({ layer: params.layer }),
+		parse: (params) => layerParamsSchema.parse(params),
+		stringify: ({ layer }) => ({ layer }),
 	},
-	beforeLoad: ({ params }) => {
-		if (!VALID_LAYERS.includes(params.layer)) {
+	validateSearch: mapSearchSchema,
+	search: { middlewares: [stripSearchParams(STRIPPABLE_DEFAULTS)] },
+	beforeLoad: ({ params, location }) => {
+		if (location.pathname !== `/${params.layer}`) {
 			throw redirect({
 				to: "/$layer",
-				params: { layer: "combined" },
-				search: searchDefaults,
+				params: { layer: params.layer },
+				search: location.search,
 			});
 		}
 	},
-	validateSearch: (search: Record<string, unknown>) => ({
-		feedbackModal: search.feedbackModal === true,
-		population: search.population !== false,
-		age: search.age !== false,
-		temperature: search.temperature !== false,
-		home_value: search.home_value !== false,
-		median_rent: search.median_rent !== false,
-		politics: search.politics !== false,
-		population_importance: clampImportance(search.population_importance),
-		age_importance: clampImportance(search.age_importance),
-		temperature_importance: clampImportance(search.temperature_importance),
-		home_value_importance: clampImportance(search.home_value_importance),
-		median_rent_importance: clampImportance(search.median_rent_importance),
-		politics_importance: clampImportance(search.politics_importance),
-		county: numOrNull(search.county),
-		population_min: numOrNull(search.population_min),
-		population_max: numOrNull(search.population_max),
-		age_min: numOrNull(search.age_min),
-		age_max: numOrNull(search.age_max),
-		temperature_min: numOrNull(search.temperature_min),
-		temperature_max: numOrNull(search.temperature_max),
-		home_value_min: numOrNull(search.home_value_min),
-		home_value_max: numOrNull(search.home_value_max),
-		rent_min: numOrNull(search.rent_min),
-		rent_max: numOrNull(search.rent_max),
-		politics_min: numOrNull(search.politics_min),
-		politics_max: numOrNull(search.politics_max),
-		population_pref: numOrNull(search.population_pref),
-		age_pref: numOrNull(search.age_pref),
-		temperature_pref: numOrNull(search.temperature_pref),
-		home_value_pref: numOrNull(search.home_value_pref),
-		rent_pref: numOrNull(search.rent_pref),
-		politics_pref: numOrNull(search.politics_pref),
-	}),
-	search: {
-		middlewares: [stripSearchParams(searchDefaults)],
+	loader: ({ context }) => {
+		prefetchInBrowser(context.queryClient, countyDatasetQuery);
 	},
-	loader: () => fetchData(),
-	component: App,
+	head: ({ params }) => ({
+		meta: [{ title: `${layerLabel(params.layer)} · ${APP_NAME}` }],
+	}),
+	component: MapPage,
 });
 
-function App() {
-	const counties = Route.useLoaderData();
+function MapPage() {
 	return (
-		<CountiesProvider counties={counties}>
-			<div className="flex h-dvh flex-col items-center bg-radial-[at_bottom_right] from-red-100 via-orange-100 to-blue-100">
-				<Header />
-				<main className="flex min-h-0 w-full flex-1 items-center">
-					<LeftBar />
-					<div className="relative h-content w-full">
-						<USAMap />
-						<Key />
-					</div>
-					<RightBar />
-				</main>
-			</div>
-			<FeedbackButton />
-		</CountiesProvider>
+		<div className="flex min-h-dvh flex-col gap-page xl:h-dvh">
+			<AppHeader />
+			<LayerNav />
+			<main className="grid flex-1 items-start gap-page px-page pb-page md:grid-cols-2 xl:min-h-0 xl:grid-cols-[18rem_minmax(0,1fr)_20rem] xl:grid-rows-[minmax(0,1fr)_auto] xl:items-stretch">
+				<div className="md:col-span-2 xl:col-span-1 xl:col-start-2 xl:row-span-2 xl:row-start-1">
+					<MapCard />
+				</div>
+				<aside
+					aria-label="County"
+					className="flex flex-col gap-page xl:col-start-1 xl:row-start-1 xl:overflow-y-auto"
+				>
+					<CountyDetailCard />
+					<TypicalCountyCard />
+				</aside>
+				<aside
+					aria-label="Filters"
+					className="flex flex-col gap-page xl:col-start-3 xl:row-span-2 xl:row-start-1 xl:overflow-y-auto"
+				>
+					<FiltersPanel />
+				</aside>
+				<div className="md:col-span-2 xl:col-span-1 xl:col-start-1 xl:row-start-2">
+					<SiteFooter />
+				</div>
+			</main>
+		</div>
 	);
 }

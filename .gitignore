@@ -1,20 +1,12 @@
 node_modules
 .DS_Store
 dist
-dist-ssr
 *.local
-.claude/settings.local.json
-count.txt
 .env
 .nitro
 .tanstack
-.wrangler
 .output
-.vinxi
-todos.json
-
-# Test outputs
-coverage/
-playwright-report/
+.vercel
+.claude/settings.local.json
 test-results/
-.vitest/
+playwright-report/
